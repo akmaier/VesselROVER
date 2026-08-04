@@ -10,6 +10,3 @@ image/array here from being committed.
 
 `experiments/` fetches these from their official sources on demand.
 
-## Run on your own data
-Keep your frames outside this repo, segment them with your segmenter(s), and pass the masks
-to `vesselrover`. Nothing you supply is committed.
