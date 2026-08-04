@@ -1,0 +1,156 @@
+%  VesselROVER --- SPIE Medical Imaging manuscript (4-page review submission)
+%  Build:  pdflatex main ; bibtex main ; pdflatex main ; pdflatex main
+%  Style rules for this draft (A.K.M.): short sentences, no semicolons, no em dashes,
+%  no paragraph starting with a summary sentence, plain English for medical physicists,
+%  every claim grounded in an experiment. Numbers verified against the ClearStent runs.
+\documentclass[]{spie}          % US-letter; SPIE title/author block, 1-in text field
+%\documentclass[a4paper]{spie}  % use this instead for A4 paper
+
+\usepackage[utf8]{inputenc}
+\usepackage[]{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\title{Combining rater fusion and time fusion for coronary centerline extraction from single-plane angiography}
+
+% author list provisional, to be finalized
+\author{A.~K.~Maier\supit{a}, S.~Bayer\supit{a,b}, and W.~Han\supit{c}
+\skiplinehalf
+\supit{a}Friedrich-Alexander-Universit\"at Erlangen-N\"urnberg, Erlangen, Germany \\
+\supit{b}Siemens Healthineers, Forchheim, Germany \\
+\supit{c}Shanghai Chest Hospital, Shanghai, China
+}
+
+\authorinfo{Further author information: (Send correspondence to A.K.M.)\\A.K.M.: E-mail: andreas.maier@fau.de}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Coronary three dimensional reconstruction from single-plane angiography needs a complete vessel centerline tree. However, no single frame of a contrast run provides one. The contrast agent fills the vessels only in part at any moment. Moreover, the heart and the breathing move each vessel between frames. In addition, a segmentation method trained on other data is not reliable on routine images. In this paper, we explore label fusion techniques to address this problem. STAPLE fuses several raters of one image, which is the well known label fusion in medical imaging. Furthermore, ROVER fuses several outputs over time and comes from speech recognition. Hence ROVER is the time domain counterpart of STAPLE. An angiographic run offers both dimensions, several segmentation methods and many frames. As a result, we fuse along both. On public data with expert tracings, a plain majority vote reaches the same overlap as STAPLE. Furthermore, fusion matches the best single method on unseen data without knowing which method is best. On 13 patients and about 300 clinical runs, fusing over time makes the centerline tree 1.22 times more complete than the best single frame. In addition, it keeps 6.7 times more small distal branches. In contrast, the matching of branch points under heart motion is the current limit and succeeds for one branch point in five. We release our code as open source.
+\end{abstract}
+
+\keywords{Coronary angiography, single-plane angiography, vessel centerline, label fusion, STAPLE, ROVER, motion compensation, three dimensional reconstruction}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{INTRODUCTION}
+\label{sec:intro}
+
+In the catheterization laboratory, the cardiologist images the coronary arteries with single-plane angiography. A three dimensional model of these arteries supports diagnosis and treatment planning. Such a model is reconstructed from the vessel centerlines and their branch points\cite{Cimen2016}. Moreover, stent and stenosis measurements are also read along the centerline. The aim of the image analysis is therefore a clean and complete centerline tree.
+
+Within one frame of a contrast run, the agent has filled only part of the tree, so the distal branches stay invisible. Between frames, the heart beats and the patient breathes, so every vessel moves. Furthermore, a learned segmentation method meets a routine image that differs from its training data, so its output is not reliable on its own. No single frame therefore yields a complete and clean centerline tree. One might try to pick the best frame or the best method. However, on data unlike the training data one cannot know which is best without the reference one is trying to avoid.
+
+In medical imaging, STAPLE combines several segmentations of the same image into one consensus\cite{Warfield2004}. Each segmentation is called a rater. In speech recognition, ROVER combines several transcripts of the same utterance into one consensus over time\cite{Fiscus1997}. ROVER is therefore the time domain counterpart of STAPLE. An angiographic run offers both dimensions at once. On the one hand, it provides several segmentation methods, which is the rater dimension. On the other hand, it provides many frames, which is the time dimension. As a result, we fuse along both. Our contribution is fourfold. First, we bring rater fusion and time fusion together for coronary vessel extraction. Second, we show that a plain majority vote reaches the same accuracy as STAPLE, and that fusion matches the best single method on unseen data without knowing which method is best. Third, we show that fusing over time yields a more complete centerline tree, and we report the correspondence under heart motion as the current limit. Fourth, we provide an annotation method and release our code as open source.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{METHODS}
+\label{sec:methods}
+
+\subsection{Data and annotation}
+\label{sec:data}
+Our data come from 13 patients examined on a single-plane system (Siemens Axiom Artis). Each patient contributes several contrast runs, about 300 runs in total. For each run we need two labels. The first label says whether the run is a contrast coronary acquisition. The second label marks the frames from first to peak to last contrast filling. A small neural network provides the first label from a compact summary of each run. In five fold cross validation it reaches 0.88 accuracy, and it recognizes contrast runs with a precision of 1.00 and a recall of 0.92. In addition, a simple image measure provides the second label by locating the peak of contrast inside the vessels. An expert then reviews the uncertain cases through a ranked worklist and corrects them. Hence this gives us a reliable set of runs and windows for the evaluation.
+
+\subsection{Vessel segmentation in each frame}
+\label{sec:frontend}
+For each frame we need a vessel segmentation as the raw material. We use three publicly available deep learning methods and one classical vesselness filter. The deep learning methods are FR-UNet\cite{Liu2022}, a learned subtraction method, and a video method based on SAM2\cite{Ravi2024}. In addition, the classical filter is the Frangi vesselness\cite{Frangi1998}. We restrict every segmentation to the imaged field. We treat each method as one opinion, not as the answer.
+
+\subsection{Two axes of fusion}
+\label{sec:method}
+
+On a single frame we have several segmentations of the same vessels. This is the setting STAPLE was made for. We combine the methods by a majority vote at every pixel. A pixel becomes vessel when enough methods agree. This vote needs no training and no parameters. We call this per frame fusion the rater axis.
+
+Across the run we have many frames of the same vessels, yet each frame sits at a different moment of the heart cycle. The frames therefore do not overlap and cannot be voted directly. We first bring them into one common frame. We choose the frame with the most complete vessels as the reference. We then estimate the motion of every other frame toward the reference from the vessel structure. The motion field combines a global affine part with a smooth thin plate spline correction\cite{Brost2012,Rohkohl2009}. After this alignment we vote across the frames as before. A location becomes vessel when enough frames place a vessel there. We keep a location even when only a minority of frames agree, because a distal branch fills with contrast in only a few frames. We call this time fusion the ROVER axis.
+
+The reconstruction needs the centerline and its branch points, not the filled vessel area. We therefore reduce each frame to its centerline before fusing over time. The branch points serve as the shared landmarks for the alignment. This is the role that shared words play in the speech version of ROVER. We match branch points across frames within a small distance. We vote along the centerline and then rebuild the consensus tree. A short distal branch that only a few frames show is kept when it connects to the rest of the tree. A free floating short piece is dropped. The result is one consensus centerline tree per run.
+
+The two axes are independent. Therefore we can fuse over the methods, over the frames, or over both together. This gives four members of one family (Fig.~\ref{fig:framework}). The first member fuses the methods on each frame, which is STAPLE. The second and third member fuse the frames of one method, as vessel area and as centerline, which is ROVER. The fourth member fuses the methods and the frames together.
+
+%-------------------------------------------------------------
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize},
+  cell/.style={draw,rounded corners=3pt,align=center,text width=2.75cm,minimum height=1.35cm},
+  base/.style={cell,draw=black!40,fill=black!5,text=black!60},
+  rov/.style={cell,draw=teal!65!black,fill=teal!12},
+  sta/.style={cell,draw=orange!80!black,fill=orange!15},
+  both/.style={cell,draw=violet!70!black,fill=violet!15,line width=1pt},
+  hdr/.style={font=\small\bfseries},
+  big/.style={-{Latex[length=3mm]},line width=1.1pt}]
+\node[base] (a11) at (0,0)      {a single\\segmentation};
+\node[rov]  (a12) at (4.5,0)    {\textbf{\#2} vessel area\\\textbf{\#3} centerline};
+\node[sta]  (a21) at (0,-2.4)   {\textbf{\#1} vessel area};
+\node[both] (a22) at (4.5,-2.4) {\textbf{\#4} consensus tree};
+\node[hdr] at (0,1.25)    {single frame};
+\node[hdr] at (4.5,1.25)  {multi frame};
+\node[hdr,rotate=90] at (-2.5,0)    {one method};
+\node[hdr,rotate=90] at (-2.5,-2.4) {multi method};
+\draw[big,teal!60!black] (-1.0,2.1) -- (6.0,2.1);
+\node[font=\itshape,teal!45!black] at (2.5,2.5) {ROVER: fuse over time};
+\draw[big,orange!80!black] (-3.8,1.05) -- (-3.8,-3.45);
+\node[rotate=90,font=\itshape,orange!65!black] at (-4.2,-1.2) {STAPLE: fuse raters};
+\end{tikzpicture}
+\caption[framework]{\label{fig:framework}
+The fusion family. The vertical axis fuses several segmentation methods on one frame, a STAPLE-type fusion. The horizontal axis fuses the frames of a run after motion alignment, a ROVER-type fusion. Member \#1 is the rater fusion. Members \#2 and \#3 are the time fusion, as vessel area and as centerline tree. Member \#4 fuses both.}
+\end{figure}
+%-------------------------------------------------------------
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{EXPERIMENTS AND RESULTS}
+\label{sec:results}
+
+We evaluate on two kinds of data. The public data are the DCA1 coronary angiography images with expert reference tracings. On these we measure the overlap with the reference by the Dice score. Our clinical runs have no reference tracing. On these we measure how complete the fused result is and how much single frame noise it removes. We report the median over the runs.
+
+On the public data we first ask whether the simple vote loses anything against STAPLE. It does not. The vote reaches a Dice score of 0.744 and STAPLE reaches 0.745. The two agree to within one thousandth. Hence the extra estimation of STAPLE buys nothing here. The plain vote is therefore enough.
+
+We next ask whether fusion helps when no method is reliable. On the one hand, when no method was trained on the public images, the best single method reaches a Dice score of 0.706 and the fusion reaches 0.697. The fusion matches the best method without knowing which one it is. On the other hand, when one method was trained on exactly these images, that method reaches 0.783 and the fusion reaches 0.744. As expected, the trained method now wins. As a result, fusion pays off when no single method can be trusted, which is the routine clinical situation.
+
+On the clinical runs we turn to the time axis. The centerline tree fused over the frames is 1.22 times as long as the tree of the best single frame. Moreover, it keeps 6.7 times as many small distal branches, the ones a single frame loses to motion. Furthermore, fusing over the methods on top of the time axis removes more single frame noise, from 71 percent to 80 percent of the transient detections (Table~\ref{tab:variants}). On the one hand, the time axis is the main gain. On the other hand, the rater axis adds a smaller improvement on top. Figure~\ref{fig:overlay} compares the per-frame centerlines with the fused consensus.
+
+The alignment is not perfect. The matching of branch points across frames succeeds for one branch point in five under residual heart motion. Where the matching fails, the fused tree is not more complete than a single frame. This happens in about one third of the runs. Therefore we see this as the main target for future work.
+
+%-------------------------------------------------------------
+\begin{table}[!ht]
+\caption[variants]{\label{tab:variants}
+The four members of the fusion family and their grounded result. The rater axis fuses several segmentation methods on one frame, which is STAPLE. The time axis fuses the frames of one run after motion alignment, which is ROVER. Completeness for the centerline is given relative to the best single frame. Noise removal is the share of single frame detections that the fusion discards as transient.}
+\begin{center}
+\begin{tabular}{llll}
+\hline
+member & fuses & motion & grounded result \\
+\hline
+\#1 (STAPLE) & methods, one frame & no & matches STAPLE, Dice 0.744 vs.\ 0.745 \\
+\#2 (ROVER, area) & frames, one method & yes & removes 71\% of single frame noise \\
+\#3 (ROVER, centerline) & frames, one method & yes & 1.22$\times$ more complete, 6.7$\times$ small branches \\
+\#4 (STAPLE + ROVER) & methods and frames & yes & removes 80\% of single frame noise \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+%-------------------------------------------------------------
+
+%-------------------------------------------------------------
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=0.5\linewidth]{figs/private_overlay.png}
+\caption[overlay]{\label{fig:overlay}
+Left: the per-frame vessel centerlines of one run, each frame in a different color, spread apart by cardiac motion. Right: the fused consensus centerline in cyan with its branch points in yellow, on a clinical frame. The fusion recovers distal branches that a single frame misses. The clinical data are private.}
+\end{figure}
+%-------------------------------------------------------------
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{CONCLUSION AND FUTURE WORK}
+\label{sec:conclusion}
+
+Rater fusion and time fusion address different weaknesses of single-frame angiography. Therefore we have combined them for coronary vessel extraction. The plain vote matches STAPLE. Furthermore, fusion matches the best method on unseen data without selecting it. Moreover, fusing over time builds a more complete centerline tree and recovers small distal branches. In contrast, the correspondence under heart motion is the current limit. Hence our next steps are improved branch point matching, an evaluation of centerline accuracy against expert tracings\cite{Shit2021}, and the use of the consensus tree for coronary three dimensional reconstruction\cite{Cimen2016,Rohkohl2009}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\acknowledgments
+The authors thank Shanghai Chest Hospital for the clinical data and the collaboration. The clinical data are private and cannot be shared. The method and the public data experiments are fully reproducible, and the code is available at \texttt{github.com/akmaier/VesselROVER}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\bibliography{refs}
+\bibliographystyle{spiebib}
+
+\end{document}

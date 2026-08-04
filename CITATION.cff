@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: VesselROVER
+message: "If you use this software, please cite the accompanying SPIE Medical Imaging paper (provisional)."
+type: software
+authors:
+  - family-names: Maier
+    given-names: Andreas
+    affiliation: "FAU Erlangen-Nürnberg"
+  # NOTE: author list provisional — to be synced with co-authors
+  # (S. Bayer, Siemens Healthineers; W. Han, Shanghai Chest Hospital).
+license: MIT
+repository-code: "https://github.com/akmaier/VesselROVER"

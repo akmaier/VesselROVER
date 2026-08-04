@@ -1,0 +1,67 @@
+# =====================================================================
+# DATA SAFETY — nothing patient-derived may ever enter this public repo.
+# (Enforced additionally by scripts/leak_scan.py in CI.)
+# =====================================================================
+# clinical / DICOM
+*.dcm
+*.DCM
+DICOMDIR
+patient/
+patients/
+inVitro/
+**/patient*/
+*shanghai*
+*Shanghai*
+clearstent.db
+categories.json
+dsa_runs.tsv
+
+# downloaded public datasets (fetched by scripts, never committed)
+data/DCA1/
+data/CHUAC/
+data/XCAD/
+data/**/*.png
+data/**/*.jpg
+data/**/*.jpeg
+data/**/*.npy
+data/**/*.zip
+!data/**/README.md
+
+# model weights — never redistributed; users bring their own
+*.pth
+*.pt
+*.ckpt
+*.onnx
+*.safetensors
+weights/
+pretrained_weights/
+
+# large media / outputs
+*.gif
+*.mp4
+*.avi
+outputs/
+results/
+*.zip
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+.DS_Store
+
+# latex build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.pdf
+
+# private-cohort figures for the paper build only (never committed)
+paper/figs/private_*
