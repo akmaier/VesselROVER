@@ -12,6 +12,7 @@
 \usepackage{amssymb}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
 
 \title{Combining rater fusion and time fusion for coronary centerline extraction from single-plane angiography}
 
@@ -59,9 +60,9 @@ For each frame we need a vessel segmentation as the raw material. We use three p
 \subsection{Two axes of fusion}
 \label{sec:method}
 
-On a single frame we have several segmentations of the same vessels. This is the setting STAPLE was made for. We combine the methods by a majority vote at every pixel. A pixel becomes vessel when enough methods agree. This vote needs no training and no parameters. We call this per frame fusion the rater axis.
+On a single frame we have several segmentations of the same vessels. This is the setting STAPLE was made for. We combine the methods by a majority vote at every pixel. A pixel becomes vessel when enough methods agree. This vote needs no training and no parameters.
 
-Across the run we have many frames of the same vessels, yet each frame sits at a different moment of the heart cycle. The frames therefore do not overlap and cannot be voted directly. We first bring them into one common frame. We choose the frame with the most complete vessels as the reference. We then estimate the motion of every other frame toward the reference from the vessel structure. The motion field combines a global affine part with a smooth thin plate spline correction\cite{Brost2012,Rohkohl2009}. After this alignment we vote across the frames as before. A location becomes vessel when enough frames place a vessel there. We keep a location even when only a minority of frames agree, because a distal branch fills with contrast in only a few frames. We call this time fusion the ROVER axis.
+Across the run we have many frames of the same vessels, yet each frame sits at a different moment of the heart cycle. The frames therefore do not overlap and cannot be voted directly. We first bring them into one common frame. We choose the frame with the most complete vessels as the reference. We then estimate the motion of every other frame toward the reference from the vessel structure. The motion field combines a global affine part with a smooth thin plate spline correction\cite{Brost2012,Rohkohl2009}. After this alignment we vote across the frames as before. A location becomes vessel when enough frames place a vessel there. We keep a location even when only a minority of frames agree, because a distal branch fills with contrast in only a few frames.
 
 The reconstruction needs the centerline and its branch points, not the filled vessel area. We therefore reduce each frame to its centerline before fusing over time. The branch points serve as the shared landmarks for the alignment. This is the role that shared words play in the speech version of ROVER. We match branch points across frames within a small distance. We vote along the centerline and then rebuild the consensus tree. A short distal branch that only a few frames show is kept when it connects to the rest of the tree. A free floating short piece is dropped. The result is one consensus centerline tree per run.
 
@@ -147,7 +148,7 @@ Rater fusion and time fusion address different weaknesses of single-frame angiog
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \acknowledgments
-The authors thank Shanghai Chest Hospital for the clinical data and the collaboration. The clinical data are private and cannot be shared. The method and the public data experiments are fully reproducible, and the code is available at \texttt{github.com/akmaier/VesselROVER}.
+The authors thank Shanghai Chest Hospital for the clinical data and the collaboration. The clinical data are private and cannot be shared. The method and the public data experiments are fully reproducible, and the code is available at \url{https://github.com/akmaier/VesselROVER}.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \bibliography{refs}
